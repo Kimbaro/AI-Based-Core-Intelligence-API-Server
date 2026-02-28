@@ -1,0 +1,13 @@
+# curl X POST http://localhost:9000/api/v1/chat/state-less
+#-H "Content-Type: application/json"
+#-d '{"message": "반가워! 젬마 서버가 잘 작동하니?"}'
+POST http://localhost:9000/api/v1/chat/state-less
+Content-Type: application/json
+
+{
+  "message": "오늘 점심 메뉴를 3개만 아주 객관적으로 추천해줘.",
+  "temperature": 0.1
+}
+
+###
+

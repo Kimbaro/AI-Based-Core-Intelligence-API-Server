@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: ai-core-intelligence-api
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: gemma2:2b
+          temperature: 0.4
+  # WebFlux(Netty)에서는 server.servlet.context-path가 적용되지 않음
+  webflux:
+    base-path: /api/v1
+
+server:
+  port: 9000
