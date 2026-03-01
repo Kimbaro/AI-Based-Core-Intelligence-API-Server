@@ -1,13 +1,67 @@
-# curl X POST http://localhost:9000/api/v1/chat/state-less
-#-H "Content-Type: application/json"
-#-d '{"message": "반가워! 젬마 서버가 잘 작동하니?"}'
-POST http://localhost:9000/api/v1/chat/state-less
+@baseUrl = http://localhost:9000/api/v1
+@userId = 50d0a50f-7d1d-43e4-b14b-74cec98b1887
+@conversationId = 1
+
+### ----- Chat (AiController) -----
+
+### 단발 응답 (대화 기억 없음, SSE)
+POST {{baseUrl}}/chat/state-less
 Content-Type: application/json
 
 {
-  "message": "오늘 점심 메뉴를 3개만 아주 객관적으로 추천해줘.",
-  "temperature": 0.1
+  "message": "도로교통법률에 대해 사고와 관련하여 알려줘",
+  "temperature": 0.0
 }
 
 ###
 
+### 대화 이어가기 (Redis 저장·조회, SSE)
+POST {{baseUrl}}/chat/state
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "conversationId": "{{conversationId}}",
+  "message": "퇴사 까지 고민하고 있습니다. 퇴사할까요?",
+  "temperature": 1
+}
+
+###
+
+### ----- Chat Support (ChatSurpportController) -----
+
+### 대화 시작: 대화주제(LLM 요약) 생성 후 conversation INSERT
+POST {{baseUrl}}/chat/support/conversations/start
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "conversationId": "{{conversationId}}",
+  "firstMessage": "오늘 회사내 갈등에 대해서 고민이 있습니다."
+}
+
+###
+
+### chatLoad: 해당 사용자 대화 토픽만 조회
+GET {{baseUrl}}/chat/support/load?userId={{userId}}
+
+###
+
+### chatMessageLoad: 해당 대화 메시지 PSQL 조회 후 Redis 적재
+POST {{baseUrl}}/chat/support/message-load
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "conversationId": "{{conversationId}}"
+}
+
+###
+
+### 대화 목록 (최신순)
+GET {{baseUrl}}/chat/support/conversations?userId={{userId}}
+
+###
+
+### 해당 대화 메시지 목록 (backed_up_at 있으면 PSQL, 없으면 Redis)
+GET {{baseUrl}}/chat/support/conversations/{{conversationId}}/messages?userId={{userId}}

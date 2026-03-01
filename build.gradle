@@ -43,6 +43,11 @@ dependencies {
     testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // Redis Reactive (Redis 7.4 호환)
+    implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
+    // PostgreSQL R2DBC (대화 백업·이전 대화 불러오기)
+    implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
+    runtimeOnly("org.postgresql:r2dbc-postgresql")
 
     // macOS(Apple Silicon/Intel)에서 Netty DNS 리졸버 경고 해결을 위한 의존성
     // OS 환경에 맞는 classifier를 사용하거나, 일반적인 런타임 의존성을 추가합니다.

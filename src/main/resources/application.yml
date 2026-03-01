@@ -1,6 +1,11 @@
 spring:
   application:
     name: ai-core-intelligence-api
+  data:
+    redis:
+      host: 192.168.0.22
+      port: 6379
+      password: QWERqwer12341! # Dockerfile에서 설정한 비밀번호
   ai:
     ollama:
       base-url: http://localhost:11434
@@ -11,6 +16,17 @@ spring:
   # WebFlux(Netty)에서는 server.servlet.context-path가 적용되지 않음
   webflux:
     base-path: /api/v1
+  r2dbc:
+    url: r2dbc:postgresql://kimbaro.iptime.org:15432/snowy
+    username: kimbaro
+    password: QWERqwer12341!
 
 server:
   port: 9000
+
+# 매일 새벽 2시 Redis 대화 → PSQL 백업 (cron) / unknown은 1시간 주기
+app:
+  backup:
+    cron: "0 0 2 * * ?"
+    unknown-cron: "0 0 * * * ?"
+
