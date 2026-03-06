@@ -1,21 +1,21 @@
 package com.cantamony.aicoreintelligenceapi.controller.chat
 
 import com.cantamony.aicoreintelligenceapi.service.chat.text.AiChatService
-import org.springframework.ai.chat.client.ChatClient
-import org.springframework.ai.ollama.api.OllamaApi.ChatRequest
+import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
-import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.http.HttpStatus
 import reactor.core.publisher.Flux
 
 @RestController
 @RequestMapping("/chat")
 class AiController(private val aiChatService: AiChatService) {
+
+    private val log = LoggerFactory.getLogger(javaClass)
     data class LessChatRequest(
         val message: String,
         val temperature: Double? = null
@@ -34,6 +34,7 @@ class AiController(private val aiChatService: AiChatService) {
     fun sendMessageStream(
         @RequestBody request: LessChatRequest
     ): Flux<String> {
+        log.debug("POST /chat/state-less message={}", request.message.take(100))
         return aiChatService.chatStateless(
             conversationId = "",
             userMessage = request.message,
@@ -46,6 +47,7 @@ class AiController(private val aiChatService: AiChatService) {
     fun sendStatefulMessageStream(
         @RequestBody request: StateChatRequest
     ): Flux<String> {
+        log.debug("POST /chat/state userId={} conversationId={} message={}", request.userId, request.conversationId, request.message.take(100))
         if (request.userId.isBlank() || request.conversationId.isBlank()) {
             throw ResponseStatusException(
                 HttpStatus.BAD_REQUEST,

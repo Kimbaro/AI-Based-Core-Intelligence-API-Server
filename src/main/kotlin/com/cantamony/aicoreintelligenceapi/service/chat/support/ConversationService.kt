@@ -5,6 +5,7 @@ import com.cantamony.aicoreintelligenceapi.database.entity.psql.ConversationMess
 import com.cantamony.aicoreintelligenceapi.database.repository.psql.ConversationMessageRepository
 import com.cantamony.aicoreintelligenceapi.database.repository.psql.ConversationRepository
 import org.springframework.ai.chat.client.ChatClient
+import org.springframework.ai.ollama.api.OllamaChatOptions
 import org.springframework.data.redis.core.ReactiveRedisTemplate
 import org.springframework.stereotype.Service
 import reactor.core.publisher.Flux
@@ -41,11 +42,24 @@ class ConversationService(
             }
     }
 
+    /*주체도출*/
     private fun summarizeForTopic(message: String): Mono<String> {
+        val options = OllamaChatOptions.builder()
+            .model("gemma2:2b")
+            .temperature(0.1)
+            .build()
         return Mono.fromCallable {
             summaryClient.prompt()
-                .system("다음 질문 또는 문장을 대화 주제로 쓸 한 문장으로 요약해주세요. 요약만 출력하세요.")
+                .system(
+                    """
+    [강제]
+    1. 요약해서만 답장하세요. 
+    2. 최대 20자까지 가능합니다. 
+    3. '...와 관련된 내용'으로 끝납니다.
+""".trimIndent()
+                )
                 .user(message)
+                .options(options)
                 .call()
                 .content()
                 ?: ""
@@ -75,7 +89,10 @@ class ConversationService(
                     .flatMap { entries ->
                         if (entries.isEmpty()) Mono.empty<Void>()
                         else redisTemplate.delete(redisKey)
-                            .then(Flux.fromIterable(entries).flatMap { redisTemplate.opsForList().rightPush(redisKey, it) }.then())
+                            .then(
+                                Flux.fromIterable(entries)
+                                    .flatMap { redisTemplate.opsForList().rightPush(redisKey, it) }.then()
+                            )
                     }
             }
             .then()
