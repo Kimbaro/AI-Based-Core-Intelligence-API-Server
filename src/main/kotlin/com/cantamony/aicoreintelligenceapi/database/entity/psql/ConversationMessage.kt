@@ -16,5 +16,8 @@ data class ConversationMessage(
     @Column("sequence_index")
     val sequenceIndex: Int,
     @Column("created_at")
-    val createdAt: Instant = Instant.now()
+    val createdAt: Instant = Instant.now(),
+    /** S3 이미지 키 목록 (쉼표 구분). 채팅 불러오기 시 대화 순서에 맞춰 이미지 배치용 */
+    @Column("image_keys")
+    val imageKeys: String? = null
 )

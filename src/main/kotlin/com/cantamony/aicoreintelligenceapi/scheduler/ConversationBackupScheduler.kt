@@ -39,12 +39,14 @@ class ConversationBackupScheduler(
                                 .index()
                                 .flatMap { tuple ->
                                     val msg = tuple.t2
+                                    val imageKeysStr = if (msg.imageKeys.isEmpty()) null else msg.imageKeys.joinToString(",")
                                     conversationMessageRepository.save(
                                         ConversationMessage(
                                             conversationId = conv.id!!,
                                             role = msg.role.name,
                                             content = msg.content,
-                                            sequenceIndex = tuple.t1.toInt()
+                                            sequenceIndex = tuple.t1.toInt(),
+                                            imageKeys = imageKeysStr
                                         )
                                     )
                                 }
@@ -76,12 +78,14 @@ class ConversationBackupScheduler(
                                     .index()
                                     .flatMap { tuple ->
                                         val msg = tuple.t2
+                                        val imageKeysStr = if (msg.imageKeys.isEmpty()) null else msg.imageKeys.joinToString(",")
                                         conversationMessageRepository.save(
                                             ConversationMessage(
                                                 conversationId = conv.id!!,
                                                 role = msg.role.name,
                                                 content = msg.content,
-                                                sequenceIndex = tuple.t1.toInt()
+                                                sequenceIndex = tuple.t1.toInt(),
+                                                imageKeys = imageKeysStr
                                             )
                                         )
                                     }

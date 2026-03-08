@@ -65,3 +65,42 @@ GET {{baseUrl}}/chat/support/conversations?userId={{userId}}
 
 ### 해당 대화 메시지 목록 (backed_up_at 있으면 PSQL, 없으면 Redis)
 GET {{baseUrl}}/chat/support/conversations/{{conversationId}}/messages?userId={{userId}}
+
+###
+
+### ----- Auth (회원가입·로그인) -----
+
+@loginId = kimbaro
+@password = 563234kdy@
+
+### 회원가입 (token UUID 1회 발급)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "loginId": "{{loginId}}",
+  "password": "{{password}}",
+  "displayName": "테스트 사용자 계정"
+}
+
+###
+
+### 로그인 (아이디 + 비밀번호)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "loginId": "{{loginId}}",
+  "password": "{{password}}"
+}
+
+###
+
+### 로그인 (토큰)
+# @token = 여기에_발급받은_UUID_붙여넣기
+# POST {{baseUrl}}/auth/login
+# Content-Type: application/json
+#
+# {
+#   "token": "{{token}}"
+# }

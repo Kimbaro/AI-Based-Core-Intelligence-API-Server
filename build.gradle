@@ -49,6 +49,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
     runtimeOnly("org.postgresql:r2dbc-postgresql")
 
+    // AWS S3 호환 (MinIO 포함) - SDK v2
+    implementation("software.amazon.awssdk:s3:2.31.0")
+
+    // 비밀번호 해시 (회원 로그인용, Spring Security 전체 미사용)
+    implementation("org.springframework.security:spring-security-crypto")
+
     // macOS(Apple Silicon/Intel)에서 Netty DNS 리졸버 경고 해결을 위한 의존성
     // OS 환경에 맞는 classifier를 사용하거나, 일반적인 런타임 의존성을 추가합니다.
     runtimeOnly("io.netty:netty-resolver-dns-native-macos:4.1.110.Final:osx-aarch_64") // Apple Silicon용

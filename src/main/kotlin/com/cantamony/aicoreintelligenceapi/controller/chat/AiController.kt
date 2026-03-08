@@ -26,7 +26,9 @@ class AiController(private val aiChatService: AiChatService) {
         val userId: String,
         val conversationId: String,
         val message: String,
-        val temperature: Double? = null
+        val temperature: Double? = null,
+        /** 이 메시지에 첨부된 이미지 S3 키 목록. 채팅 불러오기 시 대화 순서에 맞춰 표시됨 */
+        val imageKeys: List<String>? = null
     )
 
     // SSE: 대화 기억 없이 단발 응답
@@ -58,7 +60,8 @@ class AiController(private val aiChatService: AiChatService) {
             userId = request.userId,
             conversationId = request.conversationId,
             userMessage = request.message,
-            temperature = request.temperature
+            temperature = request.temperature,
+            imageKeys = request.imageKeys
         )
     }
 }

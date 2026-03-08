@@ -16,6 +16,9 @@ spring:
   # WebFlux(Netty)에서는 server.servlet.context-path가 적용되지 않음
   webflux:
     base-path: /api/v1
+  # multipart 이미지 업로드 시 기본 256KB 제한 완화 (최대 10MB)
+  codec:
+    max-in-memory-size: 10MB
   r2dbc:
     url: r2dbc:postgresql://kimbaro.iptime.org:15432/snowy
     username: kimbaro
@@ -23,6 +26,19 @@ spring:
 
 server:
   port: 9000
+  # 터널(api.cantamony.com → 192.168.0.68:9000) 등 외부 접근 허용
+  address: 0.0.0.0
+  error:
+    include-message: always
+
+# S3 호환 스토리지 (MinIO) - https://img.cantamony.com / AWS 전환 시 endpoint, region 등만 변경
+s3:
+  endpoint: https://img.cantamony.com
+  access-key: vxzrMFktprOWgfui43F8
+  secret-key: jH5zaGDJmd7OvSwXkg6wN7sWCexQB8s25o1CdN1G
+  bucket-name: ai-intelligence
+  region: ap-northeast-2
+  presigned-expiration-minutes: 60
 
 # 매일 새벽 2시 Redis 대화 → PSQL 백업 (cron) / unknown은 1시간 주기
 app:

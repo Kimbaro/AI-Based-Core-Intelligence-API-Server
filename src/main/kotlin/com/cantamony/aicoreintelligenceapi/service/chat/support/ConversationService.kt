@@ -84,7 +84,14 @@ class ConversationService(
         return conversationRepository.findByUserIdAndConversationId(userId, conversationId)
             .flatMap { conv ->
                 conversationMessageRepository.findByConversationIdOrderBySequenceIndex(conv.id!!)
-                    .map { msg -> "${msg.role}:${msg.content}" }
+                    .map { msg ->
+                        val keys = msg.imageKeys?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+                        com.cantamony.aicoreintelligenceapi.database.entity.redis.ai.StoredChatMessage(
+                            role = com.cantamony.aicoreintelligenceapi.database.entity.redis.ai.StoredChatMessage.Role.valueOf(msg.role.uppercase()),
+                            content = msg.content,
+                            imageKeys = keys
+                        ).toStorageString()
+                    }
                     .collectList()
                     .flatMap { entries ->
                         if (entries.isEmpty()) Mono.empty<Void>()
@@ -106,13 +113,16 @@ class ConversationService(
             .flatMapMany { conv ->
                 if (conv.backedUpAt != null) {
                     conversationMessageRepository.findByConversationIdOrderBySequenceIndex(conv.id!!)
-                        .map { MessageDto(it.role, it.content) }
+                        .map { msg ->
+                            val keys = msg.imageKeys?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+                            MessageDto(msg.role, msg.content, keys)
+                        }
                 } else {
                     val redisKey = "$REDIS_KEY_PREFIX$userId:$conversationId"
                     redisTemplate.opsForList().range(redisKey, 0, -1)
                         .map { raw ->
-                            val parts = raw.split(":", limit = 2)
-                            MessageDto(parts.getOrElse(0) { "USER" }, parts.getOrElse(1) { "" })
+                            val stored = com.cantamony.aicoreintelligenceapi.database.entity.redis.ai.StoredChatMessage.fromStorageString(raw)
+                            MessageDto(stored.role.name, stored.content, stored.imageKeys)
                         }
                 }
             }
@@ -136,7 +146,7 @@ class ConversationService(
             )
     }
 
-    data class MessageDto(val role: String, val content: String)
+    data class MessageDto(val role: String, val content: String, val imageKeys: List<String> = emptyList())
 
     companion object {
         const val UNKNOWN_USER_ID = "unknown"
