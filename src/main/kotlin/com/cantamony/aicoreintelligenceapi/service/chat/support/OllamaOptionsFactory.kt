@@ -51,10 +51,29 @@ class OllamaOptionsFactory {
             .temperature(temperature ?: 0.7)
             .build()
 
+    /** [SEARCH]/[DIRECT] 라우팅 전용 — gemma2:2b, 저온·짧은 판별 */
+    fun intentRouterOptions(temperature: Double? = null): OllamaChatOptions =
+        OllamaChatOptions.builder()
+            .model(MODEL_GUEST)
+            .temperature(temperature ?: 0.1)
+            .build()
+
+    /** 검색 결과 압축 요약 전용 — gemma2:2b */
+    fun searchSummarizeOptions(temperature: Double? = null): OllamaChatOptions =
+        OllamaChatOptions.builder()
+            .model(MODEL_GUEST)
+            .temperature(temperature ?: 0.35)
+            .build()
+
     companion object {
+//        private const val MODEL_GUEST = "gemma2:2b"
+//        private const val MODEL_MEMBER = "gemma2:2b"
+//        private const val MODEL_PREMIUM = "gemma2:2b"
+
         private const val MODEL_GUEST = "gemma2:2b"
         private const val MODEL_MEMBER = "gemma2:9b"
-        private const val MODEL_PREMIUM = "gpt-oss:20b"
+        private const val MODEL_PREMIUM = "gemma2:9b"
+
         /** 이미지 분석용 (llava) */
         private const val MODEL_VISION = "llava"
         /** 이미지 생성용 (flux2-klein 4b) */

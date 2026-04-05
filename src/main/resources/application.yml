@@ -1,9 +1,17 @@
+# 검색·채팅 흐름 추적용 (콘솔에서 Search API / searchKeys / intent 로그 확인)
+logging:
+  level:
+    root: INFO
+    com.cantamony.aicoreintelligenceapi.service.search: INFO
+    com.cantamony.aicoreintelligenceapi.service.chat: INFO
+    com.cantamony.aicoreintelligenceapi.controller.chat: INFO
+
 spring:
   application:
     name: ai-core-intelligence-api
   data:
     redis:
-      host: 192.168.0.22
+      host: localhost
       port: 6379
       password: QWERqwer12341! # Dockerfile에서 설정한 비밀번호
   ai:
@@ -20,7 +28,7 @@ spring:
   codec:
     max-in-memory-size: 10MB
   r2dbc:
-    url: r2dbc:postgresql://kimbaro.iptime.org:15432/snowy
+    url: r2dbc:postgresql://localhost:15432/snowy
     username: kimbaro
     password: QWERqwer12341!
 
@@ -45,4 +53,28 @@ app:
   backup:
     cron: "0 0 2 * * ?"
     unknown-cron: "0 0 * * * ?"
+  # Snowii 트리플 검색 (환경변수로 키 주입 권장)
+  search:
+    google:
+      api-key: ${GOOGLE_CSE_API_KEY:}
+      cx: ${GOOGLE_CSE_CX:}
+    naver:
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
+      kind: webkr
+    # 카카오(다음) 웹문서 검색 — 설계상 프론트가 POST searchKeys.kakaoRestApiKey 로 전달. 미전달 시만 KAKAO_REST_API_KEY / 아래 값 폴백.
+    kakao:
+      rest-api-key: ${KAKAO_REST_API_KEY:}
+      enabled: true
+    # Ollama Cloud Web Search — https://docs.ollama.com/capabilities/web-search
+    ollama-cloud-web:
+      enabled: true
+      api-key: ${OLLAMA_API_KEY:}
+      max-results: 5
+      base-url: https://ollama.com
+    ollama-web:
+      enabled: true
+      use-wikipedia-assist: true
+      # 한국어 위키 (검색: /w/rest_v1/… , 요약 등: https://ko.wikipedia.org/api/rest_v1/ )
+      wikipedia-site-base: https://ko.wikipedia.org
 
