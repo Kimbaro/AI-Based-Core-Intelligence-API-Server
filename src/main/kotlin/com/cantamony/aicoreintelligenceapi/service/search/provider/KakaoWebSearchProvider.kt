@@ -32,7 +32,21 @@ class KakaoWebSearchProvider(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    override fun search(query: String, credentials: SearchCredentials): Mono<List<SearchResultItem>> {
+    companion object {
+        private const val DEFAULT_SIZE = 2
+    }
+
+    override fun search(query: String, credentials: SearchCredentials): Mono<List<SearchResultItem>> =
+        searchWithSize(query, credentials, DEFAULT_SIZE)
+
+    /**
+     * @param size 카카오 웹문서 API `size` (1~30)
+     */
+    fun searchWithSize(
+        query: String,
+        credentials: SearchCredentials,
+        size: Int
+    ): Mono<List<SearchResultItem>> {
         if (!props.kakao.enabled) {
             log.debug("Search API [Kakao] skipped: disabled in config")
             return Mono.just(emptyList())
@@ -59,11 +73,12 @@ class KakaoWebSearchProvider(
             secretFingerprint(restKey),
             truncateForLog(q)
         )
+        val sz = size.coerceIn(1, 30)
         val uri = UriComponentsBuilder
             .fromUriString("https://dapi.kakao.com/v2/search/web")
             .queryParam("query", q)
             .queryParam("sort", "accuracy")
-            .queryParam("size", 5)
+            .queryParam("size", sz)
             .build()
             .encode()
             .toUri()

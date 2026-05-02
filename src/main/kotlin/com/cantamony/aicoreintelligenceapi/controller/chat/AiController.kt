@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus
 import reactor.core.publisher.Flux
 
 @RestController
-@RequestMapping("/chat")
+@RequestMapping("/api/v1/chat")
 class AiController(private val aiChatService: AiChatService) {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -75,6 +75,25 @@ class AiController(private val aiChatService: AiChatService) {
         )
     }
 
+    /**
+     * SSE(Interactive): 대화 기억 없이 단발 응답 + phase/meta JSON 이벤트를 강제한다.
+     * 프론트에서 "의도 분석/검색/생성 중" 같은 상태 말풍선을 표시하기 위한 전용 엔드포인트.
+     */
+    @PostMapping(value = ["/state-less/interactive"], produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
+    fun sendMessageStreamInteractive(
+        @RequestBody request: LessChatRequest
+    ): Flux<String> {
+        log.debug("POST /chat/state-less/interactive message={}", request.message.take(100))
+        logSearchKeysPresence("state-less/interactive", request.searchKeys)
+        return aiChatService.chatStateless(
+            conversationId = "",
+            userMessage = request.message,
+            temperature = request.temperature,
+            structuredStream = true,
+            searchCredentials = request.searchKeys.toSearchCredentials()
+        )
+    }
+
     // SSE: conversationId별 대화를 Redis에 저장·조회. userId/conversationId 필수 (default 키 저장 방지)
     @PostMapping(value = ["/state"], produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
     fun sendStatefulMessageStream(
@@ -95,6 +114,38 @@ class AiController(private val aiChatService: AiChatService) {
             temperature = request.temperature,
             imageKeys = request.imageKeys,
             structuredStream = request.structuredStream == true,
+            searchCredentials = request.searchKeys.toSearchCredentials()
+        )
+    }
+
+    /**
+     * SSE(Interactive): 대화 기억(stateful) + phase/meta JSON 이벤트를 강제한다.
+     * 상호대화 중 프론트 말풍선에 "의도 분석/웹 검색/RAG 생성 중" 등을 표시하기 위한 전용 엔드포인트.
+     */
+    @PostMapping(value = ["/state/interactive"], produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
+    fun sendStatefulMessageStreamInteractive(
+        @RequestBody request: StateChatRequest
+    ): Flux<String> {
+        log.debug(
+            "POST /chat/state/interactive userId={} conversationId={} message={}",
+            request.userId,
+            request.conversationId,
+            request.message.take(100)
+        )
+        logSearchKeysPresence("state/interactive", request.searchKeys)
+        if (request.userId.isBlank() || request.conversationId.isBlank()) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "userId와 conversationId는 필수입니다. (default 키 저장 방지)"
+            )
+        }
+        return aiChatService.chatStream(
+            userId = request.userId,
+            conversationId = request.conversationId,
+            userMessage = request.message,
+            temperature = request.temperature,
+            imageKeys = request.imageKeys,
+            structuredStream = true,
             searchCredentials = request.searchKeys.toSearchCredentials()
         )
     }

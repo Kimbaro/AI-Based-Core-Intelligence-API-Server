@@ -9,7 +9,7 @@ import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 
 /**
- * gemma2:2b로 [SEARCH] vs [DIRECT] 판별.
+ * gemma4:e2b로 [SEARCH] vs [DIRECT] 판별.
  */
 @Component
 class SearchIntentRouter(
@@ -29,6 +29,10 @@ class SearchIntentRouter(
             log.info("SearchIntentRouter: empty message → searchRequired=false")
             return Mono.just(false)
         }
+        if (explicitSearchKeyword(trimmed)) {
+            log.info("SearchIntentRouter: explicit keyword → searchRequired=true")
+            return Mono.just(true)
+        }
         if (quickDirect(trimmed)) {
             log.info("SearchIntentRouter: quickDirect greeting/short → searchRequired=false messageLen={}", trimmed.length)
             return Mono.just(false)
@@ -38,6 +42,13 @@ class SearchIntentRouter(
             log.info("SearchIntentRouter: model classified searchRequired={} messageLen={}", required, trimmed.length)
             required
         }.subscribeOn(Schedulers.boundedElastic())
+    }
+
+    private fun explicitSearchKeyword(message: String): Boolean {
+        val t = message.trimStart()
+        if (t.startsWith("검색:", ignoreCase = true)) return true
+        if (t.startsWith("[SEARCH]", ignoreCase = true)) return true
+        return false
     }
 
     private fun quickDirect(message: String): Boolean {

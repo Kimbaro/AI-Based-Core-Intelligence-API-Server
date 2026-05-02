@@ -19,11 +19,12 @@ spring:
       base-url: http://localhost:11434
       chat:
         options:
-          model: gemma2:2b
+          model: gemma4:e2b
           temperature: 0.4
   # WebFlux(Netty)에서는 server.servlet.context-path가 적용되지 않음
+  # `/api/v1`·`/api/v2` 동시 노출을 위해 루트에 두고, 컨트롤러에 `/api/v1`·`/api/v2` 프리픽스를 둔다.
   webflux:
-    base-path: /api/v1
+    base-path: /
   # multipart 이미지 업로드 시 기본 256KB 제한 완화 (최대 10MB)
   codec:
     max-in-memory-size: 10MB
@@ -48,8 +49,26 @@ s3:
   region: ap-northeast-2
   presigned-expiration-minutes: 60
 
-# 매일 새벽 2시 Redis 대화 → PSQL 백업 (cron) / unknown은 1시간 주기
+# 연동 API v2 (GET) — 쿼리 파라미터 길이 상한 등
 app:
+  integration:
+    v2:
+      max-query-chars: 4096
+      require-member-token: true
+      zone-id: Asia/Seoul
+      dated-search:
+        per-engine-results: 2
+        fetch-article-bodies: true
+        max-articles: 4
+        max-chars-per-article: 5000
+        fetch-timeout-seconds: 12
+        max-concurrency: 3
+      # /api/v2 전용 검색 키 (v1 POST searchKeys와 별도). 운영에서는 환경변수로 덮어쓰기 권장.
+      search-keys:
+        naver-client-id: ${INTEGRATION_V2_NAVER_CLIENT_ID:PEqKpngvMFPYdEMIBVCq}
+        naver-client-secret: ${INTEGRATION_V2_NAVER_CLIENT_SECRET:FK6okymAoB}
+        kakao-rest-api-key: ${INTEGRATION_V2_KAKAO_REST_API_KEY:d39cc83fc51454fda401120c28308521}
+        ollama-api-key: ${INTEGRATION_V2_OLLAMA_API_KEY:9d2692fb85e3427893b3e58d277070a9.IxVyLBxF_Ynaw0MrbjbF0JPs}
   backup:
     cron: "0 0 2 * * ?"
     unknown-cron: "0 0 * * * ?"

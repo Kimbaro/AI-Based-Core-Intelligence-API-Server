@@ -23,7 +23,7 @@ import reactor.core.scheduler.Schedulers
  * S3 키가 {userId}/{conversationId}/{uuid}.{ext} 형태로 저장된다.
  */
 @RestController
-@RequestMapping("/storage/images")
+@RequestMapping("/api/v1/storage/images")
 class ImageUploadController(private val s3Service: S3Service) {
 
     private val log = LoggerFactory.getLogger(javaClass)

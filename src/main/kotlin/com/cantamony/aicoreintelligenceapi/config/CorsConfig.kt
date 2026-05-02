@@ -8,19 +8,36 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource
 
 /**
  * CORS 설정 (WebFlux).
- * - 허용 Origin: https://snowii.cantamony.com, http://localhost:5173 (로컬 개발)
- * - Preflight(OPTIONS) 응답에 Access-Control-Allow-* 헤더 포함.
+ *
+ * - api v2 하위 경로: 모든 Origin 허용 (연동·임의 환경). 와일드카드 Origin과 함께 쓰기 위해 allowCredentials 는 false.
+ * - 그 외 전체 경로: cantamony·로컬 Vite 등 지정 Origin + allowCredentials true.
+ *
+ * 등록 순서: v2 패턴을 먼저 등록해 매칭 시 우선 적용.
  */
 @Configuration
 class CorsConfig {
 
     @Bean
     fun corsWebFilter(): CorsWebFilter {
-        val config = CorsConfiguration().apply {
+        val apiV2Permissive = CorsConfiguration().apply {
+            allowCredentials = false
+            maxAge = 3600L
+            addAllowedOriginPattern("*")
+            addAllowedHeader("*")
+            addAllowedMethod("GET")
+            addAllowedMethod("POST")
+            addAllowedMethod("PUT")
+            addAllowedMethod("DELETE")
+            addAllowedMethod("OPTIONS")
+            addAllowedMethod("PATCH")
+        }
+
+        val defaultRestricted = CorsConfiguration().apply {
             allowCredentials = true
             maxAge = 3600L
 
             addAllowedOriginPattern("https://snowii.cantamony.com")
+            addAllowedOriginPattern("https://api.cantamony.com")
             addAllowedOriginPattern("http://localhost:5173")
             addAllowedOriginPattern("http://127.0.0.1:5173")
             addAllowedOriginPattern("http://192.168.*:5173")
@@ -33,8 +50,10 @@ class CorsConfig {
             addAllowedMethod("OPTIONS")
             addAllowedMethod("PATCH")
         }
+
         val source = UrlBasedCorsConfigurationSource().apply {
-            registerCorsConfiguration("/**", config)
+            registerCorsConfiguration("/api/v2/**", apiV2Permissive)
+            registerCorsConfiguration("/**", defaultRestricted)
         }
         return CorsWebFilter(source)
     }

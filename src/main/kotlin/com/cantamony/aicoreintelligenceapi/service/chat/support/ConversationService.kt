@@ -45,7 +45,7 @@ class ConversationService(
     /*주체도출*/
     private fun summarizeForTopic(message: String): Mono<String> {
         val options = OllamaChatOptions.builder()
-            .model("gemma2:2b")
+            .model("gemma4:e2b")
             .temperature(0.1)
             .build()
         return Mono.fromCallable {

@@ -36,6 +36,36 @@ object SearchRagContextFormatter {
         }
     }
 
+    /**
+     * 본문 추출에 성공한 URL은 발췌 텍스트를, 실패한 항목은 스니펫으로 [종합 분석] 프롬프트용 컨텍스트를 만든다.
+     */
+    fun buildForAnalysisWithOptionalBodies(
+        items: List<SearchResultItem>,
+        articleTextByUrl: Map<String, String>
+    ): String {
+        if (items.isEmpty()) {
+            return "---\n(검색 결과 없음)\n---"
+        }
+        return buildString {
+            appendLine("---")
+            for (item in items) {
+                val url = singleLine(item.url)
+                val title = singleLine(item.title)
+                val body = articleTextByUrl[url]?.trim().orEmpty()
+                if (body.isNotEmpty()) {
+                    appendLine("[본문 발췌] URL: $url")
+                    appendLine("Title: $title")
+                    appendLine(body)
+                    appendLine()
+                } else {
+                    val snippet = singleLine(item.snippet)
+                    appendLine("[스니펫만] URL: $url / Title: $title / Snippet: $snippet")
+                }
+            }
+            append("---")
+        }
+    }
+
     fun ragSectionTitle(source: SearchSource): String = when (source) {
         SearchSource.GOOGLE -> "Google"
         SearchSource.NAVER -> "Naver"

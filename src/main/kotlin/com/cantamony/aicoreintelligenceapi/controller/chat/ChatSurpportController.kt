@@ -14,7 +14,7 @@ import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 
 @RestController
-@RequestMapping("/chat/support")
+@RequestMapping("/api/v1/chat/support")
 class ChatSurpportController(private val conversationService: ConversationService) {
 
     private val log = LoggerFactory.getLogger(javaClass)

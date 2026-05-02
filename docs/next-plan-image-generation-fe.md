@@ -9,7 +9,7 @@
 
 | 구분 | 상태 |
 |------|------|
-| **백엔드** | ✅ 한글→영어 프롬프트 변환(gemma2:2b) + 이미지 생성(x/flux2-klein:4b, width 512) API 구현 완료 |
+| **백엔드** | ✅ 한글→영어 프롬프트 변환(gemma4:e2b) + 이미지 생성(x/z-image-turbo:latest) API 구현 완료 |
 | **프론트** | ✅ 서비스 타입 선택 UI 있음 (`텍스트/이미지`, `이미지 생성`, `문서 생성`) |
 | **미연동** | `이미지 생성` 선택 시에도 기존 채팅(chatState/chatStateless)으로만 전송됨 |
 
@@ -79,7 +79,7 @@
 
 ## 4. 테스트 체크리스트
 
-- [ ] Ollama에 `x/flux2-klein:4b` 모델 풀 및 로컬에서 `ollama run x/flux2-klein:4b "a cat"` 로 이미지 생성 확인.
+- [ ] Ollama에 `x/z-image-turbo:latest` 모델 풀 및 로컬에서 `ollama run x/z-image-turbo:latest "a cat"` 로 이미지 생성 확인.
 - [ ] 백엔드 단독: `POST /api/v1/chat/images/generate` with `{ "prompt": "귀여운 고양이" }` → 200 + PNG body.
 - [ ] 프론트: 서비스 타입 "이미지 생성" 선택 후 한글 입력 전송 → 생성 이미지가 AI 말풍선에 표시.
 - [ ] 에러 시(모델 미로드, 타임아웃 등): 500 등 적절한 메시지/에러 표시.

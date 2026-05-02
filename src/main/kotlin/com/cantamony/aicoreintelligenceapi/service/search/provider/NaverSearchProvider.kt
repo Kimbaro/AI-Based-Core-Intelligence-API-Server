@@ -33,7 +33,21 @@ class NaverSearchProvider(
     private val log = LoggerFactory.getLogger(javaClass)
     private val htmlTag = Pattern.compile("<[^>]+>")
 
-    override fun search(query: String, credentials: SearchCredentials): Mono<List<SearchResultItem>> {
+    companion object {
+        private const val DEFAULT_DISPLAY = 2
+    }
+
+    override fun search(query: String, credentials: SearchCredentials): Mono<List<SearchResultItem>> =
+        searchWithDisplay(query, credentials, DEFAULT_DISPLAY)
+
+    /**
+     * @param display 네이버 API `display` (1~100)
+     */
+    fun searchWithDisplay(
+        query: String,
+        credentials: SearchCredentials,
+        display: Int
+    ): Mono<List<SearchResultItem>> {
         val id = credentials.naverClientId?.takeIf { it.isNotBlank() } ?: props.naver.clientId
         val secret = credentials.naverClientSecret?.takeIf { it.isNotBlank() } ?: props.naver.clientSecret
         if (id.isBlank() || secret.isBlank()) {
@@ -69,10 +83,11 @@ class NaverSearchProvider(
             secretFingerprint(secret),
             truncateForLog(q)
         )
+        val disp = display.coerceIn(1, 100)
         val uri = UriComponentsBuilder
             .fromUriString("https://openapi.naver.com/v1/search/$path.json")
             .queryParam("query", q)
-            .queryParam("display", 5)
+            .queryParam("display", disp)
             .queryParam("sort", "date")
             .build()
             .encode()

@@ -52,7 +52,7 @@ class OllamaCloudWebSearchProvider(
             log.debug("Search API [OllamaCloudWeb] skipped: empty query")
             return Mono.just(emptyList())
         }
-        val maxResults = cfg.maxResults.coerceIn(1, 10)
+        val maxResults = cfg.maxResults.coerceIn(1, 10).coerceAtMost(2)
         val base = cfg.baseUrl.trimEnd('/')
         val url = "$base/api/web_search"
         log.info(

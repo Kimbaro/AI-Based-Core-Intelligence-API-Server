@@ -51,7 +51,7 @@ class AiChatService(
         .build()
 
     /**
-     * 웹 검색이 필요한지 여부 (gemma2:2b 라우터). 로그인 멤버 채팅 경로에서만 실사용.
+     * 웹 검색이 필요한지 여부 (gemma4:e2b 라우터). 로그인 멤버 채팅 경로에서만 실사용.
      * 비로그인(게스트) [chatStateless]는 검색을 쓰지 않는다.
      */
     fun isSearchRequired(userMessage: String): Mono<Boolean> =
@@ -59,22 +59,20 @@ class AiChatService(
 
     /**
      * 대화 기억 없이 단발 응답. [structuredStream]이 true이면 SSE data 줄마다 JSON 이벤트(phase/content/meta).
-     * 비로그인 게스트 전용: 웹 검색·RAG·의도 라우터를 호출하지 않는다.
      */
     fun chatStateless(
         conversationId: String,
         userMessage: String,
         temperature: Double?,
         structuredStream: Boolean = false,
-        @Suppress("UNUSED_PARAMETER") searchCredentials: SearchCredentials = SearchCredentials.EMPTY
+        searchCredentials: SearchCredentials = SearchCredentials.EMPTY
     ): Flux<String> {
         val options = ollamaOptionsFactory.guestOptions(temperature)
         if (structuredStream) {
-            return chatStatelessStructured(userMessage, options)
+            return chatStatelessStructured(userMessage, options, searchCredentials)
         }
         val chunks = mutableListOf<String>()
-        log.info("SnowiiRAG: step=generation path=guest_stateless mode=direct (guest: no web search)")
-        return plainGuestFlux(userMessage, options)
+        return guestPlainFlux(userMessage, options, searchCredentials)
             .subscribeOn(Schedulers.boundedElastic())
             .doOnNext { chunks.add(it) }
             .doOnComplete {
@@ -85,26 +83,67 @@ class AiChatService(
 
     private fun chatStatelessStructured(
         userMessage: String,
-        options: org.springframework.ai.ollama.api.OllamaChatOptions
+        options: org.springframework.ai.ollama.api.OllamaChatOptions,
+        searchCredentials: SearchCredentials
     ): Flux<String> {
         val assistantAccum = StringBuilder()
-        log.info("SnowiiRAG: step=generation path=guest_structured mode=direct (guest: no web search)")
-        return Flux.just(sse(SnowiiStreamEvent(type = "phase", phase = "direct")))
+        return Flux.just(sse(SnowiiStreamEvent(type = "phase", phase = "analyzing_intent")))
             .concatWith(
-                plainGuestFlux(userMessage, options)
-                    .doOnNext { assistantAccum.append(it) }
-                    .map { sse(SnowiiStreamEvent(type = "content", delta = it)) }
-            )
-            .concatWith(
-                Flux.just(
-                    sse(
-                        SnowiiStreamEvent(
-                            type = "meta",
-                            searchBased = false,
-                            sources = null
-                        )
-                    )
-                )
+                searchIntentRouter.isSearchRequired(userMessage).flatMapMany { need ->
+                    if (!need) {
+                        log.info("SnowiiRAG: step=generation path=guest_structured mode=direct")
+                        Flux.just(sse(SnowiiStreamEvent(type = "phase", phase = "direct")))
+                            .concatWith(
+                                plainGuestFlux(userMessage, options)
+                                    .doOnNext { assistantAccum.append(it) }
+                                    .map { sse(SnowiiStreamEvent(type = "content", delta = it)) }
+                            )
+                            .concatWith(Flux.just(sse(SnowiiStreamEvent(type = "meta", searchBased = false, sources = null))))
+                    } else {
+                        log.info("SnowiiRAG: step=retrieval path=guest_structured mode=search")
+                        Flux.just(sse(SnowiiStreamEvent(type = "phase", phase = "searching_web")))
+                            .concatWith(
+                                searchService.searchAll(userMessage, searchCredentials).flatMapMany { items ->
+                                    log.info(
+                                        "SnowiiRAG: step=retrieval_merged path=guest_structured itemCount={} empty={}",
+                                        items.size,
+                                        items.isEmpty()
+                                    )
+                                    if (items.isEmpty()) {
+                                        Flux.just(sse(SnowiiStreamEvent(type = "phase", phase = "generating")))
+                                            .concatWith(
+                                                guestRagFlux(
+                                                    userMessage,
+                                                    "",
+                                                    emptyList(),
+                                                    SnowiiRagComposer.NO_SEARCH_RESULTS_NOTICE,
+                                                    options
+                                                )
+                                                    .doOnNext { assistantAccum.append(it) }
+                                                    .map { sse(SnowiiStreamEvent(type = "content", delta = it)) }
+                                            )
+                                            .concatWith(Flux.just(sse(SnowiiStreamEvent(type = "meta", searchBased = false, sources = null))))
+                                    } else {
+                                        snowiiRagComposer.summarizeSearchResults(userMessage, items).flatMapMany { summary ->
+                                            Flux.just(sse(SnowiiStreamEvent(type = "phase", phase = "generating")))
+                                                .concatWith(
+                                                    guestRagFlux(
+                                                        userMessage,
+                                                        summary,
+                                                        items,
+                                                        null,
+                                                        options
+                                                    )
+                                                        .doOnNext { assistantAccum.append(it) }
+                                                        .map { sse(SnowiiStreamEvent(type = "content", delta = it)) }
+                                                )
+                                                .concatWith(metaFlux(searchBased = true, items))
+                                        }
+                                    }
+                                }
+                            )
+                    }
+                }
             )
             .subscribeOn(Schedulers.boundedElastic())
             .doOnComplete {
@@ -130,6 +169,67 @@ class AiChatService(
                 .stream()
                 .content()
         }
+
+    private fun guestPlainFlux(
+        userMessage: String,
+        options: org.springframework.ai.ollama.api.OllamaChatOptions,
+        searchCredentials: SearchCredentials
+    ): Flux<String> =
+        searchIntentRouter.isSearchRequired(userMessage)
+            .flatMapMany { need ->
+                if (!need) {
+                    log.info("SnowiiRAG: step=generation path=guest_plain mode=direct")
+                    plainGuestFlux(userMessage, options)
+                } else {
+                    log.info("SnowiiRAG: step=retrieval path=guest_plain mode=search")
+                    searchService.searchAll(userMessage, searchCredentials).flatMapMany { items ->
+                        log.info(
+                            "SnowiiRAG: step=retrieval_merged path=guest_plain itemCount={} empty={}",
+                            items.size,
+                            items.isEmpty()
+                        )
+                        if (items.isEmpty()) {
+                            guestRagFlux(
+                                userMessage,
+                                "",
+                                emptyList(),
+                                SnowiiRagComposer.NO_SEARCH_RESULTS_NOTICE,
+                                options
+                            )
+                        } else {
+                            snowiiRagComposer.summarizeSearchResults(userMessage, items).flatMapMany { summary ->
+                                guestRagFlux(userMessage, summary, items, null, options)
+                            }
+                        }
+                    }
+                }
+            }
+
+    private fun guestRagFlux(
+        userMessage: String,
+        summary: String,
+        items: List<SearchResultItem>,
+        emptyNotice: String?,
+        options: org.springframework.ai.ollama.api.OllamaChatOptions
+    ): Flux<String> {
+        val userBlock = buildRagUserBlock(userMessage, summary, items, emptyNotice)
+        log.info(
+            "SnowiiRAG: step=context_assembly path=guest userBlockChars={} itemCount={} hasEmptyNotice={}",
+            userBlock.length,
+            items.size,
+            emptyNotice != null
+        )
+        val system = SnowiiSystemPrompts.GUEST_SYSTEM + "\n\n" + SnowiiRagComposer.ragSystemSupplement()
+        log.info("SnowiiRAG: step=generation path=guest mode=rag_stream")
+        return Flux.defer {
+            chatClient.prompt()
+                .system(system)
+                .user(userBlock)
+                .options(options)
+                .stream()
+                .content()
+        }
+    }
 
     fun chatStream(
         userId: String,

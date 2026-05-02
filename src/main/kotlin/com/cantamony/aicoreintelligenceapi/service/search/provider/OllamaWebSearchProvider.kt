@@ -52,7 +52,7 @@ class OllamaWebSearchProvider(
         val uri = UriComponentsBuilder
             .fromUriString("$siteBase/w/rest.php/v1/search/page")
             .queryParam("q", q)
-            .queryParam("limit", 5)
+            .queryParam("limit", 2)
             .build()
             .encode()
             .toUri()

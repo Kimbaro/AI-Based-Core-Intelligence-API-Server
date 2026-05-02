@@ -65,7 +65,7 @@ class GoogleCustomSearchProvider(
             .queryParam("key", key)
             .queryParam("cx", cx)
             .queryParam("q", q)
-            .queryParam("num", 5)
+            .queryParam("num", 2)
             .build()
             .encode()
             .toUri()
